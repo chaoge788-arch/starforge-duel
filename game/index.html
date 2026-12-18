@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starforge Duel — a tiny card battler</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #2b3a67 0%, #141b33 55%, #0b0f1f 100%);
+    color: #eef1ff; min-height: 100vh; overflow-x: hidden;
+  }
+  .stars { position: fixed; inset: 0; pointer-events: none; opacity: .7;
+    background-image: radial-gradient(2px 2px at 12% 22%, #fff8, transparent), radial-gradient(1.5px 1.5px at 78% 12%, #fff7, transparent),
+    radial-gradient(2px 2px at 88% 64%, #fff6, transparent), radial-gradient(1.5px 1.5px at 30% 78%, #fff5, transparent),
+    radial-gradient(2px 2px at 55% 40%, #fff4, transparent), radial-gradient(1.5px 1.5px at 6% 88%, #fff6, transparent); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; position: relative; }
+
+  /* ---------- title screen ---------- */
+  #titleScreen { text-align: center; padding: 56px 20px 40px; }
+  .logo-suits { font-size: 34px; letter-spacing: 14px; color: #ffd166; text-shadow: 0 0 18px #ffd16688; }
+  h1.game-title { font-size: 76px; letter-spacing: 2px; margin: 10px 0 4px;
+    background: linear-gradient(180deg, #fff3c4, #ffd166 55%, #e08a2e); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 14px rgba(0,0,0,.55)); }
+  .tagline { font-size: 20px; color: #b9c4ee; margin-bottom: 30px; }
+  .howto { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin: 0 auto 34px; max-width: 900px; }
+  .howto .box { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 16px 18px; width: 272px; text-align: left; }
+  .howto .box b { color: #ffd166; display: block; margin-bottom: 6px; font-size: 16px; }
+  .howto .box p { font-size: 14.5px; line-height: 1.5; color: #d7defc; }
+  .big-btn { font-size: 24px; font-weight: 700; padding: 16px 54px; border: none; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(180deg, #ffd166, #f0a13c); color: #40260a; box-shadow: 0 8px 26px rgba(240,161,60,.45); }
+  .big-btn:hover { transform: translateY(-2px); }
+  .title-cards { display: flex; justify-content: center; gap: 14px; margin-top: 38px; }
+  .title-cards .card { transform: rotate(var(--r)); }
+
+  /* ---------- battle ---------- */
+  #battleScreen { display: none; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .topbar .brand { font-weight: 800; letter-spacing: 1px; color: #ffd166; font-size: 20px; }
+  .topbar button { background: rgba(255,255,255,.08); color: #eef1ff; border: 1px solid rgba(255,255,255,.2);
+    border-radius: 999px; padding: 7px 16px; cursor: pointer; font-size: 14px; }
+  .hero-row { display: flex; align-items: center; gap: 18px; padding: 10px 16px; border-radius: 16px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+  .avatar { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; flex: none;
+    background: radial-gradient(circle at 35% 30%, #4a5aa8, #232c52); border: 3px solid #ffd166; box-shadow: 0 0 18px rgba(255,209,102,.35); }
+  .avatar.foe { border-color: #ff6b9d; background: radial-gradient(circle at 35% 30%, #7a2d4d, #3a1630); box-shadow: 0 0 18px rgba(255,107,157,.35); }
+  .hero-meta { min-width: 210px; }
+  .hero-name { font-size: 20px; font-weight: 700; }
+  .hpbar { height: 16px; background: rgba(0,0,0,.45); border-radius: 99px; overflow: hidden; margin-top: 6px; border: 1px solid rgba(255,255,255,.18); }
+  .hpfill { height: 100%; background: linear-gradient(90deg, #ff5d73, #ff9e5d); transition: width .5s; }
+  .hpfill.me { background: linear-gradient(90deg, #3ddc97, #8be04e); }
+  .hero-nums { font-size: 15px; margin-top: 5px; color: #d7defc; }
+  .hero-nums b { color: #fff; font-size: 17px; }
+  .shield-chip { display: inline-block; background: #2e4a8f; border-radius: 999px; padding: 1px 10px; margin-left: 8px; font-weight: 700; }
+  .hand-label { font-size: 13px; letter-spacing: 2px; color: #93a3d9; margin: 14px 4px 6px; text-transform: uppercase; }
+  .hand { display: flex; gap: 12px; justify-content: center; min-height: 168px; align-items: flex-end; }
+  .hand.foe-hand { min-height: 96px; align-items: flex-start; }
+  .card-back { width: 66px; height: 92px; border-radius: 10px; border: 2px solid #ffd16688; flex: none;
+    background: repeating-linear-gradient(45deg, #2b3a67 0 8px, #232f57 8px 16px); display: grid; place-items: center; font-size: 26px; color: #ffd166; }
+  .card { width: 128px; height: 176px; border-radius: 14px; padding: 10px; position: relative; flex: none; cursor: pointer;
+    background: linear-gradient(165deg, #fffdf4, #f3e9cf); color: #26233a; border: 3px solid #c9a44c;
+    box-shadow: 0 10px 22px rgba(0,0,0,.45); transition: transform .16s, box-shadow .16s; user-select: none; }
+  .card:hover { transform: translateY(-14px) scale(1.04); box-shadow: 0 20px 34px rgba(0,0,0,.55); }
+  .card.unplayable { filter: grayscale(.75) brightness(.72); cursor: not-allowed; }
+  .card.unplayable:hover { transform: none; }
+  .card .cost { position: absolute; top: -12px; left: -12px; width: 38px; height: 38px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #7dd3fc, #2563eb); color: #fff; font-weight: 800; font-size: 20px;
+    display: grid; place-items: center; border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.4); }
+  .card .suit { text-align: center; font-size: 44px; line-height: 1.15; margin-top: 8px; }
+  .card .cname { text-align: center; font-weight: 800; font-size: 17px; margin: 2px 0 6px; }
+  .card .ctext { text-align: center; font-size: 14.5px; line-height: 1.35; color: #4a4664; }
+  .card .cval { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 15px; }
+  .suit-red { color: #d92b4f; } .suit-black { color: #2b2b3d; } .suit-gold { color: #d98a00; } .suit-teal { color: #0e9594; }
+  .midbar { display: flex; align-items: center; gap: 16px; margin: 16px 0 4px; }
+  .energy { font-size: 19px; font-weight: 700; }
+  .energy .orb { display: inline-block; width: 20px; height: 20px; border-radius: 50%; margin-left: 5px; vertical-align: -3px;
+    background: radial-gradient(circle at 35% 30%, #a5f3fc, #0284c7); box-shadow: 0 0 10px #38bdf8aa; }
+  .energy .orb.off { background: #33406b; box-shadow: none; }
+  .turn-banner { flex: 1; text-align: center; font-size: 19px; font-weight: 700; color: #ffd166; min-height: 26px; }
+  #endTurnBtn { font-size: 18px; font-weight: 800; padding: 12px 30px; border: none; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(180deg, #3ddc97, #1fae6e); color: #06351f; box-shadow: 0 6px 18px rgba(61,220,151,.4); }
+  #endTurnBtn:disabled { filter: grayscale(.8) brightness(.7); cursor: not-allowed; box-shadow: none; }
+  .log { margin-top: 14px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.1); border-radius: 12px;
+    padding: 10px 16px; font-size: 14.5px; line-height: 1.65; color: #c6d0f7; height: 92px; overflow: hidden; }
+  .log b { color: #ffd166; }
+  .float-num { position: fixed; font-size: 34px; font-weight: 900; pointer-events: none; z-index: 50;
+    text-shadow: 0 2px 8px rgba(0,0,0,.7); animation: floatUp 1.1s ease forwards; }
+  @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-64px); } }
+  .shake { animation: shake .45s ease; }
+  @keyframes shake { 0%,100% { transform: translateX(0);} 25% { transform: translateX(-7px);} 75% { transform: translateX(7px);} }
+
+  /* ---------- end overlay ---------- */
+  #endOverlay { display: none; position: fixed; inset: 0; background: rgba(6,8,20,.78); z-index: 60;
+    place-items: center; text-align: center; }
+  #endOverlay.show { display: grid; }
+  .end-box { background: linear-gradient(180deg, #232c52, #161d3a); border: 2px solid #ffd166; border-radius: 24px;
+    padding: 46px 64px; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+  .end-box .trophy { font-size: 84px; }
+  .end-box h2 { font-size: 56px; margin: 8px 0; color: #ffd166; }
+  .end-box p { font-size: 19px; color: #d7defc; margin-bottom: 26px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="wrap">
+
+  <!-- TITLE -->
+  <section id="titleScreen">
+    <div class="logo-suits">♠ ♥ ♦ ♣</div>
+    <h1 class="game-title">STARFORGE DUEL</h1>
+    <div class="tagline">Forge your hand. Outplay the Void Knight. First hero to fall loses.</div>
+    <div class="howto">
+      <div class="box"><b>⚔️ Attack &amp; defend</b><p>Both heroes start at <b style="display:inline;color:#fff">24 life</b>. Play attack cards to damage the Void Knight, shield cards to block, and heal cards to stay alive.</p></div>
+      <div class="box"><b>🔷 Spend energy wisely</b><p>You gain energy every turn (up to 6). Each card costs the blue number in its corner. Unspent cards stay in your hand.</p></div>
+      <div class="box"><b>🃏 Build combos</b><p>Draw extra cards, drain life, then finish with a 10-damage Starfall. The Knight hits harder every round — do not stall!</p></div>
+    </div>
+    <button class="big-btn" id="startBtn">▶&nbsp; Start Duel</button>
+    <div class="title-cards" id="titleCards"></div>
+  </section>
+
+  <!-- BATTLE -->
+  <section id="battleScreen">
+    <div class="topbar">
+      <div class="brand">♠ STARFORGE DUEL</div>
+      <div><button id="soundBtn">🔊 Sound on</button> <button id="restartBtn">↻ Restart</button></div>
+    </div>
+
+    <div class="hero-row" id="foeRow">
+      <div class="avatar foe">😈</div>
+      <div class="hero-meta">
+        <div class="hero-name">Void Knight</div>
+        <div class="hpbar"><div class="hpfill" id="foeHpFill" style="width:100%"></div></div>
+        <div class="hero-nums">❤️ Life <b id="foeHp">24</b> / 24 <span class="shield-chip" id="foeShield" style="display:none">🛡️ 0</span></div>
+      </div>
+      <div style="flex:1"></div>
+      <div class="hero-nums" style="text-align:right">🂠 Deck <b id="foeDeck">19</b><br>Round <b id="roundNum">1</b></div>
+    </div>
+    <div class="hand-label">Void Knight's hand</div>
+    <div class="hand foe-hand" id="foeHand"></div>
+
+    <div class="midbar">
+      <div class="energy">Energy <span id="energyNum">3/3</span><span id="energyOrbs"></span></div>
+      <div class="turn-banner" id="banner">Your turn — click a card to play it</div>
+      <button id="endTurnBtn">End Turn ⏭</button>
+    </div>
+
+    <div class="hand-label">Your hand — click a card to play</div>
+    <div class="hand" id="playerHand"></div>
+
+    <div class="hero-row" id="meRow" style="margin-top:14px">
+      <div class="avatar">🦸</div>
+      <div class="hero-meta">
+        <div class="hero-name">You, the Starforger</div>
+        <div class="hpbar"><div class="hpfill me" id="meHpFill" style="width:100%"></div></div>
+        <div class="hero-nums">❤️ Life <b id="meHp">24</b> / 24 <span class="shield-chip" id="meShield" style="display:none">🛡️ 0</span></div>
+      </div>
+      <div style="flex:1"></div>
+      <div class="hero-nums" style="text-align:right">🂠 Deck <b id="meDeck">19</b><br>Score <b id="score">0</b></div>
+    </div>
+
+    <div class="log" id="log"></div>
+  </section>
+</div>
+
+<!-- END -->
+<div id="endOverlay">
+  <div class="end-box">
+    <div class="trophy" id="endIcon">🏆</div>
+    <h2 id="endTitle">VICTORY!</h2>
+    <p id="endText"></p>
+    <button class="big-btn" id="againBtn">▶&nbsp; Play Again</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Starforge Duel — an original, offline, single-file card battler.
+   Rules: both heroes 24 life. Each turn: draw 1 (first turn 5-card hand),
+   energy refills and grows by 1 each round up to 6. Click cards to play.
+   Shield absorbs damage and fades at the start of your next turn.
+   The Void Knight plays with simple heuristics and gains +1 attack every
+   3 rounds, so stalling loses. Reduce the Knight to 0 life to win. */
+
+const CARD_TYPES = [
+  { id:"strike", name:"Star Strike", suit:"♠", cls:"suit-black", cost:1, dmg:4,  text:"Deal 4 damage.", val:"⚔️ 4" },
+  { id:"slash",  name:"Comet Slash", suit:"♣", cls:"suit-black", cost:2, dmg:7,  text:"Deal 7 damage.", val:"⚔️ 7" },
+  { id:"fall",   name:"Starfall",    suit:"♦", cls:"suit-red",   cost:3, dmg:10, text:"Deal 10 damage.", val:"⚔️ 10" },
+  { id:"aegis",  name:"Aegis Guard", suit:"♣", cls:"suit-teal",  cost:1, shield:5, text:"Gain 5 shield.", val:"🛡️ 5" },
+  { id:"wall",   name:"Forge Wall",  suit:"♠", cls:"suit-teal",  cost:2, shield:9, text:"Gain 9 shield.", val:"🛡️ 9" },
+  { id:"mend",   name:"Moon Mend",   suit:"♥", cls:"suit-red",   cost:2, heal:6, text:"Restore 6 life.", val:"❤️ +6" },
+  { id:"drain",  name:"Void Drain",  suit:"♥", cls:"suit-gold",  cost:1, dmg:2, heal:2, text:"Deal 2 damage. Restore 2 life.", val:"⚔️2 ❤️+2" },
+  { id:"draw",   name:"Fate Draw",   suit:"♦", cls:"suit-gold",  cost:1, draw:2, text:"Draw 2 cards.", val:"🃏 +2" },
+];
+const DECK_RECIPE = { strike:5, slash:4, fall:2, aegis:4, wall:2, mend:3, drain:3, draw:3 }; // 26 cards
+const MAX_HP = 24;
+
+let rngState = (Date.now() % 2147483647) || 1;
+function rand() { rngState = (rngState * 48271) % 2147483647; return rngState / 2147483647; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buildDeck() {
+  const deck = [];
+  for (const [id, n] of Object.entries(DECK_RECIPE))
+    for (let i = 0; i < n; i++) deck.push(CARD_TYPES.find(c => c.id === id));
+  return shuffle(deck);
+}
+
+const S = {}; // game state
+let soundOn = true, audioCtx = null;
+function beep(freq, dur = 0.12, type = "sine", gain = 0.05) {
+  if (!soundOn) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = gain;
+    o.connect(g); g.connect(audioCtx.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* audio is optional */ }
+}
+
+function logMsg(html) {
+  const log = document.getElementById("log");
+  const div = document.createElement("div"); div.innerHTML = html;
+  log.prepend(div);
+  while (log.children.length > 5) log.removeChild(log.lastChild);
+}
+function floatNum(anchorId, text, color) {
+  const el = document.getElementById(anchorId); if (!el) return;
+  const r = el.getBoundingClientRect();
+  const s = document.createElement("div"); s.className = "float-num"; s.textContent = text; s.style.color = color;
+  s.style.left = (r.left + r.width / 2 - 20) + "px"; s.style.top = (r.top + 6) + "px";
+  document.body.appendChild(s); setTimeout(() => s.remove(), 1150);
+}
+
+function cardEl(card, playable, onClick) {
+  const d = document.createElement("div");
+  d.className = "card" + (playable ? "" : " unplayable");
+  d.innerHTML = `<div class="cost">${card.cost}</div>
+    <div class="suit ${card.cls}">${card.suit}</div>
+    <div class="cname">${card.name}</div>
+    <div class="ctext">${card.text}</div>
+    <div class="cval">${card.val}</div>`;
+  if (onClick) d.addEventListener("click", onClick);
+  return d;
+}
+
+function render() {
+  document.getElementById("foeHp").textContent = Math.max(0, S.foe.hp);
+  document.getElementById("meHp").textContent = Math.max(0, S.me.hp);
+  document.getElementById("foeHpFill").style.width = Math.max(0, S.foe.hp / MAX_HP * 100) + "%";
+  document.getElementById("meHpFill").style.width = Math.max(0, S.me.hp / MAX_HP * 100) + "%";
+  for (const [id, hero] of [["foeShield", S.foe], ["meShield", S.me]]) {
+    const chip = document.getElementById(id);
+    chip.style.display = hero.shield > 0 ? "inline-block" : "none";
+    chip.textContent = "🛡️ " + hero.shield;
+  }
+  document.getElementById("foeDeck").textContent = S.foe.deck.length;
+  document.getElementById("meDeck").textContent = S.me.deck.length;
+  document.getElementById("roundNum").textContent = S.round;
+  document.getElementById("score").textContent = S.score;
+  document.getElementById("energyNum").textContent = S.me.energy + "/" + S.me.maxEnergy;
+  document.getElementById("energyOrbs").innerHTML =
+    Array.from({ length: S.me.maxEnergy }, (_, i) => `<span class="orb${i < S.me.energy ? "" : " off"}"></span>`).join("");
+  const foeHand = document.getElementById("foeHand"); foeHand.innerHTML = "";
+  S.foe.hand.forEach(() => { const b = document.createElement("div"); b.className = "card-back"; b.textContent = "✦"; foeHand.appendChild(b); });
+  const hand = document.getElementById("playerHand"); hand.innerHTML = "";
+  S.me.hand.forEach((card, i) => {
+    const playable = S.turn === "me" && !S.over && card.cost <= S.me.energy;
+    hand.appendChild(cardEl(card, playable, () => playCard(i)));
+  });
+  document.getElementById("endTurnBtn").disabled = S.turn !== "me" || S.over;
+}
+
+function drawCards(hero, n) {
+  for (let i = 0; i < n; i++) {
+    if (hero.deck.length === 0) { hero.deck = shuffle(hero.discard); hero.discard = []; }
+    if (hero.deck.length && hero.hand.length < 8) hero.hand.push(hero.deck.pop());
+  }
+}
+function dealDamage(target, amount, anchorId) {
+  const blocked = Math.min(target.shield, amount);
+  target.shield -= blocked;
+  const dealt = amount - blocked;
+  target.hp -= dealt;
+  floatNum(anchorId, dealt > 0 ? "-" + dealt : "BLOCKED", dealt > 0 ? "#ff5d73" : "#7dd3fc");
+  const row = document.getElementById(anchorId);
+  row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
+  return dealt;
+}
+function applyCard(hero, foe, card, foeAnchor) {
+  let note = "";
+  if (card.dmg) { const bonus = hero === S.foe ? Math.floor((S.round - 1) / 3) : 0;
+    const dealt = dealDamage(foe, card.dmg + bonus, foeAnchor); note += `dealt <b>${dealt}</b> damage`; }
+  if (card.shield) { hero.shield += card.shield; note += (note ? ", " : "") + `gained <b>${card.shield}</b> shield`; }
+  if (card.heal) { const before = hero.hp; hero.hp = Math.min(MAX_HP, hero.hp + card.heal);
+    note += (note ? ", " : "") + `restored <b>${hero.hp - before}</b> life`; }
+  if (card.draw) { drawCards(hero, card.draw); note += (note ? ", " : "") + `drew <b>${card.draw}</b> cards`; }
+  return note;
+}
+function checkEnd() {
+  if (S.foe.hp <= 0) return endGame(true);
+  if (S.me.hp <= 0) return endGame(false);
+  return false;
+}
+function endGame(won) {
+  S.over = true; render();
+  document.getElementById("endIcon").textContent = won ? "🏆" : "💀";
+  document.getElementById("endTitle").textContent = won ? "VICTORY!" : "DEFEAT";
+  document.getElementById("endText").innerHTML = won
+    ? `The Void Knight falls in round <b>${S.round}</b>!<br>Final score <b>${S.score + S.me.hp * 10}</b> · Life remaining <b>${Math.max(0, S.me.hp)}</b>`
+    : `The Void Knight wins in round <b>${S.round}</b>.<br>Score <b>${S.score}</b> · Knight's life remaining <b>${Math.max(0, S.foe.hp)}</b><br>Tip: save Starfall for a finishing blow, and shield before big turns.`;
+  document.getElementById("endOverlay").classList.add("show");
+  beep(won ? 880 : 196, 0.35, "triangle", 0.07);
+  if (won) setTimeout(() => beep(1174, 0.4, "triangle", 0.07), 180);
+  return true;
+}
+
+function playCard(i) {
+  if (S.turn !== "me" || S.over) return;
+  const card = S.me.hand[i];
+  if (!card || card.cost > S.me.energy) { beep(160, 0.1, "square", 0.03); return; }
+  S.me.energy -= card.cost;
+  S.me.hand.splice(i, 1); S.me.discard.push(card);
+  const note = applyCard(S.me, S.foe, card, "foeRow");
+  S.score += (card.dmg || 0) * 10 + (card.shield || 0) * 2;
+  logMsg(`You played <b>${card.name}</b> — ${note}.`);
+  beep(card.dmg ? 520 : 660, 0.12, "triangle");
+  render(); checkEnd();
+}
+
+function foeTurn() {
+  if (S.over) return;
+  document.getElementById("banner").textContent = "Void Knight is thinking…";
+  render();
+  let steps = 0;
+  const timer = setInterval(() => {
+    if (S.over) { clearInterval(timer); return; }
+    // Heuristic: heal when hurt, shield sometimes, otherwise biggest damage first.
+    const playable = S.foe.hand.map((c, i) => [c, i]).filter(([c]) => c.cost <= S.foe.energy);
+    if (!playable.length || steps++ > 6) {
+      clearInterval(timer);
+      S.round++; startMyTurn(); return;
+    }
+    playable.sort((a, b) => {
+      const score = c => (S.foe.hp <= 9 && c.heal ? 100 : 0) + (c.dmg || 0) * 3 + (c.shield || 0) + (c.draw || 0) * 2;
+      return score(b[0]) - score(a[0]);
+    });
+    const [card, idx] = playable[0];
+    S.foe.energy -= card.cost;
+    S.foe.hand.splice(idx, 1); S.foe.discard.push(card);
+    const note = applyCard(S.foe, S.me, card, "meRow");
+    logMsg(`Void Knight played <b>${card.name}</b> — ${note}.`);
+    beep(330, 0.12, "sawtooth", 0.03);
+    render();
+    if (checkEnd()) clearInterval(timer);
+  }, 750);
+}
+
+function startMyTurn() {
+  S.turn = "me";
+  S.me.shield = 0;
+  S.me.maxEnergy = Math.min(6, 2 + S.round);
+  S.me.energy = S.me.maxEnergy;
+  drawCards(S.me, 1);
+  document.getElementById("banner").textContent = `Round ${S.round} — your turn`;
+  logMsg(`— Round <b>${S.round}</b>: you draw a card, energy refills to <b>${S.me.maxEnergy}</b>.`);
+  render();
+}
+
+function newGame(seed) {
+  if (seed) rngState = seed;
+  S.me = { hp: MAX_HP, shield: 0, deck: buildDeck(), hand: [], discard: [], energy: 3, maxEnergy: 3 };
+  S.foe = { hp: MAX_HP, shield: 0, deck: buildDeck(), hand: [], discard: [], energy: 3, maxEnergy: 3 };
+  S.round = 1; S.turn = "me"; S.over = false; S.score = 0;
+  drawCards(S.me, 5); drawCards(S.foe, 5);
+  document.getElementById("log").innerHTML = "";
+  document.getElementById("endOverlay").classList.remove("show");
+  document.getElementById("titleScreen").style.display = "none";
+  document.getElementById("battleScreen").style.display = "block";
+  document.getElementById("banner").textContent = "Your turn — click a card to play it";
+  logMsg("The duel begins! Both heroes at <b>24 life</b>. Play cards, then press <b>End Turn</b>.");
+  render();
+}
+
+document.getElementById("endTurnBtn").addEventListener("click", () => {
+  if (S.turn !== "me" || S.over) return;
+  S.turn = "foe";
+  S.foe.shield = 0;
+  S.foe.maxEnergy = Math.min(6, 2 + S.round);
+  S.foe.energy = S.foe.maxEnergy;
+  drawCards(S.foe, 1);
+  beep(440, 0.1, "sine");
+  foeTurn();
+});
+document.getElementById("startBtn").addEventListener("click", () => newGame());
+document.getElementById("againBtn").addEventListener("click", () => newGame());
+document.getElementById("restartBtn").addEventListener("click", () => newGame());
+document.getElementById("soundBtn").addEventListener("click", e => {
+  soundOn = !soundOn; e.target.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+});
+document.addEventListener("keydown", e => {
+  if (e.key >= "1" && e.key <= "8") playCard(Number(e.key) - 1);
+  if (e.key === "Enter" && S.turn === "me" && !S.over) document.getElementById("endTurnBtn").click();
+});
+
+/* Title-screen sample cards */
+const tc = document.getElementById("titleCards");
+["fall", "mend", "aegis", "draw"].forEach((id, i) => {
+  const el = cardEl(CARD_TYPES.find(c => c.id === id), true, null);
+  el.style.setProperty("--r", [-7, -2, 3, 8][i] + "deg");
+  tc.appendChild(el);
+});
+
+/* Deterministic demo states for screenshots: ?screen=battle|win|loss */
+const screen = new URLSearchParams(location.search).get("screen");
+if (screen === "battle" || screen === "win" || screen === "loss") {
+  newGame(20261218);
+  // A readable mid-game table: both hands, life totals, shield, score.
+  S.round = 4; S.me.hp = 17; S.foe.hp = 13; S.me.shield = 5; S.score = 240;
+  S.me.maxEnergy = 6; S.me.energy = 4;
+  S.me.hand = ["fall", "strike", "mend", "aegis", "draw"].map(id => CARD_TYPES.find(c => c.id === id));
+  logMsg("Void Knight played <b>Comet Slash</b> — dealt <b>7</b> damage.");
+  logMsg("You played <b>Aegis Guard</b> — gained <b>5</b> shield.");
+  logMsg("— Round <b>4</b>: you draw a card, energy refills to <b>6</b>.");
+  document.getElementById("banner").textContent = "Round 4 — your turn";
+  render();
+  if (screen === "win") { S.foe.hp = 0; endGame(true); }
+  if (screen === "loss") { S.me.hp = 0; endGame(false); }
+}
+</script>
+</body>
+</html>
