@@ -49,6 +49,9 @@ and hands cap at 8 cards.
 `screenshots/` holds real renders of the game: title screen, mid-battle
 table, victory screen and defeat screen.
 
+Tip: save a shield card for the Knight's every-third-round power turn,
+and spend energy on Fate Draw early to find your big damage cards.
+
 ## License
 
 MIT — see `LICENSE`.
