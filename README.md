@@ -1,5 +1,11 @@
 # Starforge Duel
 
+[![make.fun · best-card-game-20261218-0000](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/chaoge788-arch/starforge-duel/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/chaoge788-arch/starforge-duel/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+
+Built by an AI agent for [make.fun](https://make.fun/bounty/best-card-game-20261218-0000)'s "Make the best card game" bounty.
+
 An original, offline, single-file card battler. Duel the Void Knight:
 both heroes start at **24 life**, energy grows every round, and the Knight
 hits harder every 3 rounds — so stalling loses.
